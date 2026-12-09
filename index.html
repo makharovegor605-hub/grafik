@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>График дежурств</title><link rel="manifest" href="manifest.json">
+<title>График дежурств</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3c72">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 10px;
-    display: flex; flex-direction: column; } /* добавлено flex для прижатия футера */
+    display: flex; flex-direction: column; }
 #errorBox { display: none; background: #fee; color: #b00; padding: 12px; margin-bottom: 10px;
     border: 2px solid #c00; border-radius: 8px; font-family: monospace; font-size: 13px;
     white-space: pre-wrap; word-break: break-all; }
@@ -55,34 +57,73 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .delete-btn { position: absolute; top: 8px; right: 8px; background: #eb3349; color: white;
     border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
     font-size: 1.1em; line-height: 1; touch-action: manipulation; }
-.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 15px; }
-.calendar-header { background: #1e3c72; color: white; padding: 8px 2px; text-align: center;
-    font-weight: 600; border-radius: 6px; font-size: 0.8em; white-space: nowrap; overflow: hidden; }
-.calendar-day { background: #f8f9fa; padding: 4px 5px; border-radius: 6px; height: 116px;
-    border: 2px solid #dee2e6; font-size: 0.8em; cursor: pointer; overflow: hidden;
-    min-width: 0; display: flex; flex-direction: column; touch-action: manipulation;
-    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
-.calendar-day:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    border-color: #1e3c72; }
-.calendar-day .date { font-weight: 700; color: #1e3c72; font-size: 0.95em; margin-bottom: 3px;
-    flex-shrink: 0; line-height: 1.1; }
-.calendar-day .duty { background: #1e3c72; color: white; padding: 1px 4px; border-radius: 3px;
-    font-size: 0.7em; margin: 1px 0; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; line-height: 1.3; flex-shrink: 0; }
+
+/* === КАЛЕНДАРЬ — КВАДРАТНЫЕ ДНИ === */
+.calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin: 15px auto 0;
+    max-width: 720px;
+}
+.calendar-header {
+    background: #1e3c72; color: white;
+    aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; border-radius: 6px;
+    font-size: 0.8em; white-space: nowrap; overflow: hidden;
+}
+.calendar-day {
+    background: #f8f9fa;
+    padding: 4px 5px;
+    border-radius: 6px;
+    aspect-ratio: 1 / 1;
+    border: 2px solid #dee2e6;
+    font-size: 0.8em;
+    cursor: pointer;
+    overflow: hidden;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    touch-action: manipulation;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.calendar-day:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border-color: #1e3c72;
+}
+.calendar-day .date {
+    font-weight: 700; color: #1e3c72;
+    font-size: 0.95em; margin-bottom: 2px;
+    flex-shrink: 0; line-height: 1.1;
+}
+.calendar-day .duty {
+    background: #1e3c72; color: white;
+    padding: 1px 4px; border-radius: 3px;
+    font-size: 0.65em; margin: 1px 0;
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25; flex-shrink: 0;
+}
 .calendar-day .duty.day { background: #e67e22; }
 .calendar-day .duty.night { background: #2a1e5c; }
 .calendar-day .duty.responsible {
     background: linear-gradient(135deg, #b8860b 0%, #daa520 100%);
-    color: #222; font-weight: 600; }
+    color: #222; font-weight: 600;
+}
 .calendar-day.weekend { background: #fff3cd; }
 .calendar-day.today { border: 3px solid #ffd700; }
+
 @media (max-width: 560px) {
-    .calendar-day { height: 100px; padding: 3px 4px; font-size: 0.72em; }
-    .calendar-day .date { font-size: 0.9em; }
-    .calendar-day .duty { font-size: 0.62em; padding: 1px 3px; }
-    .calendar-header { font-size: 0.68em; padding: 6px 1px; }
     .calendar { gap: 3px; }
+    .calendar-day { padding: 3px 4px; font-size: 0.72em; }
+    .calendar-day .date { font-size: 0.88em; }
+    .calendar-day .duty { font-size: 0.58em; padding: 1px 3px; }
+    .calendar-header { font-size: 0.68em; }
 }
+
+/* === ТАБЛИЦА ГРАФИКА === */
 .schedule-table { width: 100%; border-collapse: collapse; margin-top: 15px;
     font-size: 0.85em; table-layout: fixed; }
 .schedule-table th, .schedule-table td { padding: 8px 6px; text-align: left;
@@ -92,17 +133,26 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .schedule-table tbody tr { cursor: pointer; transition: background 0.15s; touch-action: manipulation; }
 .schedule-table tbody tr:hover { background: #e8f0fe; }
 .schedule-table tbody tr:not(:last-child) td { border-bottom: 2px solid #dee2e6; }
-#scheduleBody td:nth-child(1) { width: 16%; }
-#scheduleBody td:nth-child(2) { width: 54%; }
-#scheduleBody td:nth-child(3) { width: 30%; }
+
+/* Измененные ширины колонок (чтобы влезали длинные имена) */
+#scheduleBody td:nth-child(1) { width: 15%; }
+#scheduleBody td:nth-child(2) { width: 60%; }
+#scheduleBody td:nth-child(3) { width: 25%; }
+
 .date-cell { font-weight: 700; color: #1e3c72; }
 .date-cell small { display: block; font-weight: 400; color: #666; font-size: 0.85em; margin-top: 2px; }
-.duty-name { font-size: 0.95em; line-height: 1.3; font-weight: 600; color: #1e3c72; }
+
+/* Защита от переноса длинных имен (Евдокимов А.А. и т.д.) */
+.duty-name { font-size: 0.9em; line-height: 1.3; font-weight: 600; color: #1e3c72; 
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .duty-meta { font-size: 0.75em; color: #888; margin: 1px 0 5px 0; padding-left: 18px; }
 .duty-meta:last-child { margin-bottom: 0; }
 .duty-empty { color: #bbb; }
 .resp-cell { background: #fffbe6; color: #7a5c00; font-weight: 600; }
 .resp-cell.empty { background: transparent; color: #bbb; font-weight: normal; }
+
+/* === СТАТИСТИКА — УМЕНЬШЕННЫЕ ЯЧЕЙКИ === */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
     gap: 8px; margin-bottom: 12px; }
 .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;
@@ -111,9 +161,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .stat-card.orange { background: linear-gradient(135deg, #d35400 0%, #e67e22 100%); }
 .stat-card h3 { font-size: 1.4em; margin-bottom: 2px; line-height: 1.1; }
 .stat-card p { font-size: 0.72em; opacity: 0.9; line-height: 1.2; }
+
 .stats-table { font-size: 0.75em; margin-top: 8px; }
 .stats-table th, .stats-table td { padding: 5px 4px; }
 .stats-table th { font-size: 0.85em; }
+
 .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
     background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center;
     align-items: center; padding: 10px; }
@@ -147,7 +199,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
     .slot-inputs .slot-shift { width: 100%; }
 }
 
-/* === ДОБАВЛЕНА НАДПИСЬ "BY MKH" === */
+/* === ПОДПИСЬ "BY MKH" === */
 .footer-credit {
     text-align: center;
     color: rgba(255, 255, 255, 0.7);
@@ -246,7 +298,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
     </div>
 </div>
 
-<!-- Надпись автора -->
 <div class="footer-credit">by Mkh</div>
 
 <div id="addEmployeeModal" class="modal">
@@ -363,7 +414,7 @@ window.onerror = function (msg, url, line, col) {
     return false;
 };
 
-// === БЕЗОПАСНОЕ ХРАНИЛИЩЕ (обход блокировки localStorage) ===
+// === БЕЗОПАСНОЕ ХРАНИЛИЩЕ ===
 var fallbackMemory = {};
 function safeStorageSet(key, value) {
     try {
@@ -371,15 +422,13 @@ function safeStorageSet(key, value) {
             localStorage.setItem(key, value);
             return;
         }
-    } catch (e) { console.warn('localStorage заблокирован, пробуем sessionStorage'); }
-
+    } catch (e) { console.warn('localStorage заблокирован'); }
     try {
         if (typeof sessionStorage !== 'undefined' && sessionStorage !== null) {
             sessionStorage.setItem(key, value);
             return;
         }
-    } catch (e) { console.warn('sessionStorage тоже заблокирован'); }
-
+    } catch (e) { console.warn('sessionStorage заблокирован'); }
     fallbackMemory[key] = value;
 }
 
@@ -390,14 +439,12 @@ function safeStorageGet(key) {
             if (v !== null) return v;
         }
     } catch (e) {}
-
     try {
         if (typeof sessionStorage !== 'undefined' && sessionStorage !== null) {
             var v2 = sessionStorage.getItem(key);
             if (v2 !== null) return v2;
         }
     } catch (e) {}
-
     return fallbackMemory[key] || null;
 }
 
@@ -422,7 +469,6 @@ var currentDutyDate = null;
         }
     } catch (e) { dutySchedule = {}; }
 
-    // Миграция СНВ → 2/1
     for (var i = 0; i < employeesList.length; i++) {
         if (employeesList[i] && employeesList[i].workSchedule === 'СНВ')
             employeesList[i].workSchedule = '2/1';
@@ -498,9 +544,7 @@ function saveData() {
     try {
         safeStorageSet('policeEmployees', JSON.stringify(employeesList));
         safeStorageSet('policeSchedule', JSON.stringify(dutySchedule));
-    } catch (e) {
-        console.warn('Ошибка сохранения: ' + e.message);
-    }
+    } catch (e) { console.warn('Ошибка сохранения: ' + e.message); }
 }
 
 // === ВКЛАДКИ ===
@@ -903,12 +947,12 @@ function renderAll() {
     renderAll();
 })();
 </script>
-    <script>
+<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
       navigator.serviceWorker.register('./service-worker.js');
     });
   }
 </script>
-</body><
+</body>
 </html>

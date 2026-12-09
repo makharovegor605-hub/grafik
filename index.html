@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>График дежурств</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 10px;
+    display: flex; flex-direction: column; } /* добавлено flex для прижатия футера */
+#errorBox { display: none; background: #fee; color: #b00; padding: 12px; margin-bottom: 10px;
+    border: 2px solid #c00; border-radius: 8px; font-family: monospace; font-size: 13px;
+    white-space: pre-wrap; word-break: break-all; }
+.container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 15px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; width: 100%; }
+.header { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white;
+    padding: 20px; text-align: center; border-bottom: 5px solid #ffd700; }
+.header h1 { font-size: 1.8em; margin-bottom: 5px; }
+.header p { font-size: 0.95em; opacity: 0.9; }
+.tabs { display: flex; background: #f8f9fa; border-bottom: 2px solid #dee2e6; overflow-x: auto; }
+.tab { flex: 1; min-width: 80px; padding: 15px 10px; text-align: center; cursor: pointer;
+    background: none; border: none; font-size: 0.9em; font-weight: 600; color: #495057;
+    transition: all 0.3s; user-select: none; touch-action: manipulation; }
+.tab:active { background: #d0d0d0; }
+.tab.active { background: white; color: #1e3c72; border-bottom: 3px solid #1e3c72; }
+.content { padding: 15px; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.hint { color: #666; font-size: 0.85em; margin-bottom: 12px; background: #e8f0fe;
+    padding: 8px 12px; border-radius: 8px; border-left: 3px solid #1e3c72; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; font-size: 0.95em; }
+.form-group input, .form-group select { width: 100%; padding: 12px; border: 2px solid #ddd;
+    border-radius: 8px; font-size: 1em; background: white; }
+.form-group input:focus, .form-group select:focus { outline: none; border-color: #1e3c72; }
+.btn { padding: 14px 20px; border: none; border-radius: 8px; font-size: 1em; font-weight: 600;
+    cursor: pointer; margin-right: 8px; margin-bottom: 8px; user-select: none;
+    transition: transform 0.1s; touch-action: manipulation; }
+.btn:active { transform: scale(0.95); }
+.btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; }
+.btn-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+.btn-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white; }
+.btn-warning { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+.employee-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px; margin-top: 15px; }
+.employee-card { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 15px;
+    border-radius: 12px; border-left: 5px solid #1e3c72; position: relative; }
+.employee-card h3 { color: #1e3c72; margin-bottom: 8px; font-size: 1.1em; padding-right: 30px; }
+.employee-card p { margin: 4px 0; color: #555; font-size: 0.9em; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.8em;
+    font-weight: 600; margin-top: 8px; margin-right: 4px; }
+.badge-rank { background: #ffd700; color: #333; }
+.badge-schedule { background: #1e3c72; color: white; }
+.delete-btn { position: absolute; top: 8px; right: 8px; background: #eb3349; color: white;
+    border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
+    font-size: 1.1em; line-height: 1; touch-action: manipulation; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 15px; }
+.calendar-header { background: #1e3c72; color: white; padding: 8px 2px; text-align: center;
+    font-weight: 600; border-radius: 6px; font-size: 0.8em; white-space: nowrap; overflow: hidden; }
+.calendar-day { background: #f8f9fa; padding: 4px 5px; border-radius: 6px; height: 116px;
+    border: 2px solid #dee2e6; font-size: 0.8em; cursor: pointer; overflow: hidden;
+    min-width: 0; display: flex; flex-direction: column; touch-action: manipulation;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.calendar-day:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border-color: #1e3c72; }
+.calendar-day .date { font-weight: 700; color: #1e3c72; font-size: 0.95em; margin-bottom: 3px;
+    flex-shrink: 0; line-height: 1.1; }
+.calendar-day .duty { background: #1e3c72; color: white; padding: 1px 4px; border-radius: 3px;
+    font-size: 0.7em; margin: 1px 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; line-height: 1.3; flex-shrink: 0; }
+.calendar-day .duty.day { background: #e67e22; }
+.calendar-day .duty.night { background: #2a1e5c; }
+.calendar-day .duty.responsible {
+    background: linear-gradient(135deg, #b8860b 0%, #daa520 100%);
+    color: #222; font-weight: 600; }
+.calendar-day.weekend { background: #fff3cd; }
+.calendar-day.today { border: 3px solid #ffd700; }
+@media (max-width: 560px) {
+    .calendar-day { height: 100px; padding: 3px 4px; font-size: 0.72em; }
+    .calendar-day .date { font-size: 0.9em; }
+    .calendar-day .duty { font-size: 0.62em; padding: 1px 3px; }
+    .calendar-header { font-size: 0.68em; padding: 6px 1px; }
+    .calendar { gap: 3px; }
+}
+.schedule-table { width: 100%; border-collapse: collapse; margin-top: 15px;
+    font-size: 0.85em; table-layout: fixed; }
+.schedule-table th, .schedule-table td { padding: 8px 6px; text-align: left;
+    border-bottom: 1px solid #dee2e6; vertical-align: top;
+    word-wrap: break-word; overflow-wrap: break-word; }
+.schedule-table th { background: #1e3c72; color: white; font-size: 0.9em; }
+.schedule-table tbody tr { cursor: pointer; transition: background 0.15s; touch-action: manipulation; }
+.schedule-table tbody tr:hover { background: #e8f0fe; }
+.schedule-table tbody tr:not(:last-child) td { border-bottom: 2px solid #dee2e6; }
+#scheduleBody td:nth-child(1) { width: 16%; }
+#scheduleBody td:nth-child(2) { width: 54%; }
+#scheduleBody td:nth-child(3) { width: 30%; }
+.date-cell { font-weight: 700; color: #1e3c72; }
+.date-cell small { display: block; font-weight: 400; color: #666; font-size: 0.85em; margin-top: 2px; }
+.duty-name { font-size: 0.95em; line-height: 1.3; font-weight: 600; color: #1e3c72; }
+.duty-meta { font-size: 0.75em; color: #888; margin: 1px 0 5px 0; padding-left: 18px; }
+.duty-meta:last-child { margin-bottom: 0; }
+.duty-empty { color: #bbb; }
+.resp-cell { background: #fffbe6; color: #7a5c00; font-weight: 600; }
+.resp-cell.empty { background: transparent; color: #bbb; font-weight: normal; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px; margin-bottom: 12px; }
+.stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;
+    padding: 10px 8px; border-radius: 8px; text-align: center; }
+.stat-card.gold { background: linear-gradient(135deg, #b8860b 0%, #daa520 100%); }
+.stat-card.orange { background: linear-gradient(135deg, #d35400 0%, #e67e22 100%); }
+.stat-card h3 { font-size: 1.4em; margin-bottom: 2px; line-height: 1.1; }
+.stat-card p { font-size: 0.72em; opacity: 0.9; line-height: 1.2; }
+.stats-table { font-size: 0.75em; margin-top: 8px; }
+.stats-table th, .stats-table td { padding: 5px 4px; }
+.stats-table th { font-size: 0.85em; }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center;
+    align-items: center; padding: 10px; }
+.modal.active { display: flex; }
+.modal-content { background: white; padding: 20px; border-radius: 15px; max-width: 560px;
+    width: 100%; max-height: 90vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.modal-header h2 { color: #1e3c72; font-size: 1.15em; }
+.close-modal { background: none; border: none; font-size: 2em; cursor: pointer;
+    color: #999; padding: 0 10px; touch-action: manipulation; }
+.empty-msg { text-align: center; color: #999; padding: 30px; grid-column: 1/-1; }
+.slot-block { padding: 10px 12px; border-radius: 10px; background: #f8f9fa;
+    margin-bottom: 10px; border-left: 4px solid #1e3c72; }
+.slot-block.second { border-left-color: #764ba2; }
+.slot-block.third { border-left-color: #16a085; }
+.slot-block.fourth { border-left-color: #e67e22; }
+.slot-block.resp { border-left-color: #daa520; background: #fffbe6; }
+.slot-block h4 { margin-bottom: 8px; color: #1e3c72; font-size: 0.9em; }
+.slot-block.second h4 { color: #764ba2; }
+.slot-block.third h4 { color: #16a085; }
+.slot-block.fourth h4 { color: #e67e22; }
+.slot-block.resp h4 { color: #7a5c00; }
+.slot-inputs { display: flex; gap: 8px; }
+.slot-inputs select { padding: 10px; border: 2px solid #ddd; border-radius: 8px;
+    font-size: 0.92em; background: white; min-width: 0; }
+.slot-inputs select:focus { outline: none; border-color: #1e3c72; }
+.slot-inputs .slot-emp { flex: 1; min-width: 0; }
+.slot-inputs .slot-shift { width: 130px; flex-shrink: 0; }
+@media (max-width: 420px) {
+    .slot-inputs { flex-direction: column; }
+    .slot-inputs .slot-shift { width: 100%; }
+}
+
+/* === ДОБАВЛЕНА НАДПИСЬ "BY MKH" === */
+.footer-credit {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.9em;
+    font-weight: 500;
+    margin-top: 20px;
+    padding-bottom: 15px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+</style>
+</head>
+<body>
+<div id="errorBox"></div>
+
+<div class="container">
+    <div class="header">
+        <h1>🚔 График дежурств</h1>
+        <p>Управление дежурствами сотрудников</p>
+    </div>
+
+    <div class="tabs" id="tabsContainer">
+        <button class="tab active" onclick="showTab('employees', this)">👮 Сотрудники</button>
+        <button class="tab" onclick="showTab('schedule', this)">📅 График</button>
+        <button class="tab" onclick="showTab('calendar', this)">🗓️ Календарь</button>
+        <button class="tab" onclick="showTab('stats', this)">📊 Статистика</button>
+    </div>
+
+    <div class="content">
+        <div id="employees" class="tab-content active">
+            <h2 style="margin-bottom:15px;color:#1e3c72;font-size:1.3em;">Сотрудники</h2>
+            <button class="btn btn-primary" onclick="openAddModal()">➕ Добавить</button>
+            <button class="btn btn-success" onclick="generateSchedule()">🔄 Генерировать</button>
+            <button class="btn btn-warning" onclick="exportData()">💾 Экспорт</button>
+            <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">📥 Импорт</button>
+            <input type="file" id="importFile" style="display:none;" accept=".json">
+            <div class="employee-list" id="employeeList"></div>
+        </div>
+
+        <div id="schedule" class="tab-content">
+            <h2 style="margin-bottom:15px;color:#1e3c72;font-size:1.3em;">График</h2>
+            <div class="hint">💡 Нажмите на строку, чтобы назначить дежурных</div>
+            <div class="form-group">
+                <label>Месяц:</label>
+                <select id="scheduleMonth" onchange="renderSchedule()">
+                    <option value="0">Январь</option><option value="1">Февраль</option>
+                    <option value="2">Март</option><option value="3">Апрель</option>
+                    <option value="4">Май</option><option value="5">Июнь</option>
+                    <option value="6">Июль</option><option value="7">Август</option>
+                    <option value="8">Сентябрь</option><option value="9">Октябрь</option>
+                    <option value="10">Ноябрь</option><option value="11">Декабрь</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Год:</label>
+                <input type="number" id="scheduleYear" value="2024" oninput="renderSchedule()">
+            </div>
+            <table class="schedule-table">
+                <thead><tr><th>Дата</th><th>Дежурные</th><th>👑 Ответственный</th></tr></thead>
+                <tbody id="scheduleBody"></tbody>
+            </table>
+        </div>
+
+        <div id="calendar" class="tab-content">
+            <h2 style="margin-bottom:15px;color:#1e3c72;font-size:1.3em;">Календарь</h2>
+            <div class="hint">💡 Нажмите на любой день, чтобы назначить дежурных</div>
+            <div class="form-group">
+                <label>Месяц:</label>
+                <select id="calendarMonth" onchange="renderCalendar()">
+                    <option value="0">Январь</option><option value="1">Февраль</option>
+                    <option value="2">Март</option><option value="3">Апрель</option>
+                    <option value="4">Май</option><option value="5">Июнь</option>
+                    <option value="6">Июль</option><option value="7">Август</option>
+                    <option value="8">Сентябрь</option><option value="9">Октябрь</option>
+                    <option value="10">Ноябрь</option><option value="11">Декабрь</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Год:</label>
+                <input type="number" id="calendarYear" value="2024" oninput="renderCalendar()">
+            </div>
+            <div class="calendar" id="calendarGrid"></div>
+        </div>
+
+        <div id="stats" class="tab-content">
+            <h2 style="margin-bottom:10px;color:#1e3c72;font-size:1.3em;">Статистика</h2>
+            <div class="stats" id="statsGrid"></div>
+            <h3 style="margin:10px 0 6px;color:#1e3c72;font-size:1em;">По сотрудникам</h3>
+            <div style="overflow-x:auto;">
+                <table class="schedule-table stats-table">
+                    <thead><tr><th>ФИО</th><th>Звание</th><th>Сутки</th><th>День</th><th>Ночь</th><th>Всего</th><th>👑</th></tr></thead>
+                    <tbody id="statsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Надпись автора -->
+<div class="footer-credit">by Mkh</div>
+
+<div id="addEmployeeModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Новый сотрудник</h2>
+            <button class="close-modal" onclick="closeModal('addEmployeeModal')">&times;</button>
+        </div>
+        <div class="form-group"><label>ФИО:</label><input type="text" id="empName" placeholder="Иванов И.И."></div>
+        <div class="form-group">
+            <label>Звание:</label>
+            <select id="empRank">
+                <option>Рядовой</option><option>Мл. сержант</option>
+                <option>Сержант</option><option>Ст. сержант</option>
+                <option>Старшина</option><option>Прапорщик</option>
+                <option>Ст. прапорщик</option><option>Мл. лейтенант</option>
+                <option>Лейтенант</option><option>Ст. лейтенант</option>
+                <option>Капитан</option><option>Майор</option>
+                <option>Подполковник</option><option>Полковник</option>
+            </select>
+        </div>
+        <div class="form-group"><label>Должность:</label><input type="text" id="empPosition" placeholder="Участковый"></div>
+        <div class="form-group"><label>Подразделение:</label><input type="text" id="empDepartment" placeholder="ОВД"></div>
+        <div class="form-group">
+            <label>График:</label>
+            <select id="empWorkSchedule">
+                <option value="1/3">1/3 (сутки через трое)</option>
+                <option value="2/1">2/1 (два через один)</option>
+                <option value="2/2">2/2 (два через два)</option>
+                <option value="5/2">5/2 (пятидневка)</option>
+                <option value="2/5">2/5 (два через пять)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>Начало цикла:</label><input type="date" id="empStartDate"></div>
+        <button class="btn btn-success" onclick="saveEmployee()" style="width:100%;">Сохранить</button>
+        <button class="btn btn-danger" onclick="closeModal('addEmployeeModal')" style="width:100%;">Отмена</button>
+    </div>
+</div>
+
+<div id="dutyModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Дежурство на <span id="dutyDateLabel"></span></h2>
+            <button class="close-modal" onclick="closeModal('dutyModal')">&times;</button>
+        </div>
+        <div class="slot-block">
+            <h4>Дежурный №1</h4>
+            <div class="slot-inputs">
+                <select id="dutyEmployee1" class="slot-emp"><option value="">— не назначен —</option></select>
+                <select id="dutyShift1" class="slot-shift">
+                    <option value="сутки">☀️ Сутки</option>
+                    <option value="день">🌤️ День</option>
+                    <option value="ночь">🌙 Ночь</option>
+                </select>
+            </div>
+        </div>
+        <div class="slot-block second">
+            <h4>Дежурный №2</h4>
+            <div class="slot-inputs">
+                <select id="dutyEmployee2" class="slot-emp"><option value="">— не назначен —</option></select>
+                <select id="dutyShift2" class="slot-shift">
+                    <option value="сутки">☀️ Сутки</option>
+                    <option value="день">🌤️ День</option>
+                    <option value="ночь">🌙 Ночь</option>
+                </select>
+            </div>
+        </div>
+        <div class="slot-block third">
+            <h4>Дежурный №3</h4>
+            <div class="slot-inputs">
+                <select id="dutyEmployee3" class="slot-emp"><option value="">— не назначен —</option></select>
+                <select id="dutyShift3" class="slot-shift">
+                    <option value="сутки">☀️ Сутки</option>
+                    <option value="день">🌤️ День</option>
+                    <option value="ночь">🌙 Ночь</option>
+                </select>
+            </div>
+        </div>
+        <div class="slot-block fourth">
+            <h4>Дежурный №4</h4>
+            <div class="slot-inputs">
+                <select id="dutyEmployee4" class="slot-emp"><option value="">— не назначен —</option></select>
+                <select id="dutyShift4" class="slot-shift">
+                    <option value="сутки">☀️ Сутки</option>
+                    <option value="день">🌤️ День</option>
+                    <option value="ночь">🌙 Ночь</option>
+                </select>
+            </div>
+        </div>
+        <div class="slot-block resp">
+            <h4>👑 Ответственный от руководства</h4>
+            <div class="slot-inputs">
+                <select id="dutyResponsible" class="slot-emp"><option value="">— не назначен —</option></select>
+            </div>
+        </div>
+        <button class="btn btn-success" onclick="saveDuty()" style="width:100%;">Сохранить</button>
+        <button class="btn btn-danger" onclick="clearDuty()" style="width:100%;">Убрать всех</button>
+    </div>
+</div>
+
+<script>
+// === ДИАГНОСТИКА ===
+document.title = '✓ График дежурств';
+
+window.onerror = function (msg, url, line, col) {
+    try {
+        document.title = '✗ ОШИБКА';
+        var box = document.getElementById('errorBox');
+        if (box) {
+            box.style.display = 'block';
+            box.textContent = '⚠ ОШИБКА JavaScript:\n' + msg + '\nСтрока: ' + line + ', колонка: ' + col;
+        }
+    } catch (e) {}
+    return false;
+};
+
+// === БЕЗОПАСНОЕ ХРАНИЛИЩЕ (обход блокировки localStorage) ===
+var fallbackMemory = {};
+function safeStorageSet(key, value) {
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage !== null) {
+            localStorage.setItem(key, value);
+            return;
+        }
+    } catch (e) { console.warn('localStorage заблокирован, пробуем sessionStorage'); }
+
+    try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage !== null) {
+            sessionStorage.setItem(key, value);
+            return;
+        }
+    } catch (e) { console.warn('sessionStorage тоже заблокирован'); }
+
+    fallbackMemory[key] = value;
+}
+
+function safeStorageGet(key) {
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage !== null) {
+            var v = localStorage.getItem(key);
+            if (v !== null) return v;
+        }
+    } catch (e) {}
+
+    try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage !== null) {
+            var v2 = sessionStorage.getItem(key);
+            if (v2 !== null) return v2;
+        }
+    } catch (e) {}
+
+    return fallbackMemory[key] || null;
+}
+
+// === ДАННЫЕ ===
+var employeesList = [];
+var dutySchedule = {};
+var currentDutyDate = null;
+
+(function loadData() {
+    try {
+        var se = safeStorageGet('policeEmployees');
+        if (se) {
+            var parsed = JSON.parse(se);
+            if (Array.isArray(parsed)) employeesList = parsed;
+        }
+    } catch (e) { employeesList = []; }
+    try {
+        var ss = safeStorageGet('policeSchedule');
+        if (ss) {
+            var parsed2 = JSON.parse(ss);
+            if (parsed2 && typeof parsed2 === 'object' && !Array.isArray(parsed2)) dutySchedule = parsed2;
+        }
+    } catch (e) { dutySchedule = {}; }
+
+    // Миграция СНВ → 2/1
+    for (var i = 0; i < employeesList.length; i++) {
+        if (employeesList[i] && employeesList[i].workSchedule === 'СНВ')
+            employeesList[i].workSchedule = '2/1';
+    }
+})();
+
+// === ХЕЛПЕРЫ ===
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function formatDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseKey(k) {
+    var p = String(k).split('-');
+    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+}
+function esc(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+function findEmp(id) {
+    for (var i = 0; i < employeesList.length; i++)
+        if (employeesList[i] && employeesList[i].id === id) return employeesList[i];
+    return null;
+}
+function surname(full) {
+    if (!full) return '';
+    return String(full).trim().split(/\s+/)[0] || '';
+}
+function shiftIcon(s) {
+    if (s === 'ночь') return '🌙';
+    if (s === 'день') return '🌤️';
+    return '☀️';
+}
+
+function getDayEntry(dateKey) {
+    var v = dutySchedule[dateKey];
+    if (v == null) return { duties: [], responsibleId: null };
+    if (typeof v === 'number') return { duties: [{ empId: v, shift: 'сутки' }], responsibleId: null };
+    var arr = null, resp = null;
+    if (Array.isArray(v)) arr = v;
+    else if (typeof v === 'object') {
+        if (Array.isArray(v.duties)) arr = v.duties;
+        else if (v.empId != null) arr = [v];
+        if (v.responsibleId != null) resp = v.responsibleId;
+    }
+    if (!arr) return { duties: [], responsibleId: resp };
+    var result = [];
+    for (var i = 0; i < arr.length; i++) {
+        if (arr[i] && arr[i].empId != null) {
+            result.push({ empId: arr[i].empId, shift: arr[i].shift || 'сутки' });
+        }
+    }
+    return { duties: result, responsibleId: resp };
+}
+
+function getShiftForDate(emp, date) {
+    if (!emp.startDate) return 'сутки';
+    var start = new Date(emp.startDate + 'T00:00:00');
+    if (isNaN(start.getTime())) return 'сутки';
+    start.setHours(0, 0, 0, 0);
+    var d = new Date(date); d.setHours(0, 0, 0, 0);
+    var diff = Math.floor((d - start) / 86400000);
+    if (diff < 0) return null;
+    var p = String(emp.workSchedule).split('/');
+    var work = parseInt(p[0], 10) || 1;
+    var rest = parseInt(p[1], 10) || 1;
+    var cycleLen = work + rest;
+    if (cycleLen <= 0) return 'сутки';
+    return (diff % cycleLen) < work ? 'сутки' : null;
+}
+
+function saveData() {
+    try {
+        safeStorageSet('policeEmployees', JSON.stringify(employeesList));
+        safeStorageSet('policeSchedule', JSON.stringify(dutySchedule));
+    } catch (e) {
+        console.warn('Ошибка сохранения: ' + e.message);
+    }
+}
+
+// === ВКЛАДКИ ===
+function showTab(name, btn) {
+    var contents = document.querySelectorAll('.tab-content');
+    for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+    var t = document.getElementById(name);
+    if (t) t.classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'schedule') renderSchedule();
+    else if (name === 'calendar') renderCalendar();
+    else if (name === 'stats') renderStats();
+    else renderEmployees();
+}
+
+function closeModal(id) {
+    var m = document.getElementById(id);
+    if (m) m.classList.remove('active');
+}
+
+// === СОТРУДНИКИ ===
+function openAddModal() {
+    document.getElementById('empName').value = '';
+    document.getElementById('empPosition').value = '';
+    document.getElementById('empDepartment').value = '';
+    document.getElementById('empStartDate').value = formatDate(new Date());
+    document.getElementById('addEmployeeModal').classList.add('active');
+}
+
+function saveEmployee() {
+    var name = document.getElementById('empName').value.trim();
+    if (!name) { alert('Введите ФИО'); return; }
+    employeesList.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        name: name,
+        rank: document.getElementById('empRank').value,
+        position: document.getElementById('empPosition').value.trim(),
+        department: document.getElementById('empDepartment').value.trim(),
+        workSchedule: document.getElementById('empWorkSchedule').value,
+        startDate: document.getElementById('empStartDate').value || formatDate(new Date())
+    });
+    saveData();
+    renderEmployees();
+    closeModal('addEmployeeModal');
+}
+
+function deleteEmployee(id) {
+    if (!confirm('Удалить сотрудника?')) return;
+    var newList = [];
+    for (var i = 0; i < employeesList.length; i++)
+        if (employeesList[i].id !== id) newList.push(employeesList[i]);
+    employeesList = newList;
+
+    for (var k in dutySchedule) {
+        if (!dutySchedule.hasOwnProperty(k)) continue;
+        var entry = getDayEntry(k);
+        var nd = [];
+        for (var i = 0; i < entry.duties.length; i++)
+            if (entry.duties[i].empId !== id) nd.push(entry.duties[i]);
+        var nr = entry.responsibleId === id ? null : entry.responsibleId;
+        if (nd.length === 0 && nr === null) delete dutySchedule[k];
+        else dutySchedule[k] = { duties: nd, responsibleId: nr };
+    }
+    saveData();
+    renderAll();
+}
+
+function renderEmployees() {
+    var list = document.getElementById('employeeList');
+    if (employeesList.length === 0) {
+        list.innerHTML = '<div class="empty-msg">Нет сотрудников. Нажмите «Добавить»</div>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < employeesList.length; i++) {
+        var e = employeesList[i];
+        if (!e) continue;
+        html += '<div class="employee-card">' +
+            '<button class="delete-btn" onclick="deleteEmployee(' + e.id + ')">×</button>' +
+            '<h3>' + esc(e.name) + '</h3>' +
+            (e.position ? '<p>💼 ' + esc(e.position) + '</p>' : '') +
+            (e.department ? '<p>🏢 ' + esc(e.department) + '</p>' : '') +
+            '<span class="badge badge-rank">' + esc(e.rank) + '</span>' +
+            '<span class="badge badge-schedule">' + esc(e.workSchedule) + '</span>' +
+            '</div>';
+    }
+    list.innerHTML = html;
+}
+
+// === ГЕНЕРАЦИЯ ===
+function generateSchedule() {
+    if (employeesList.length === 0) { alert('Сначала добавьте сотрудников'); return; }
+    if (Object.keys(dutySchedule).length > 0) {
+        if (!confirm('Текущий график будет перезаписан. Продолжить?')) return;
+    }
+    var year = parseInt(document.getElementById('scheduleYear').value, 10) || new Date().getFullYear();
+    dutySchedule = {};
+    var counts = {};
+    for (var i = 0; i < employeesList.length; i++) counts[employeesList[i].id] = 0;
+
+    for (var m = 0; m < 12; m++) {
+        var days = new Date(year, m + 1, 0).getDate();
+        for (var d = 1; d <= days; d++) {
+            var date = new Date(year, m, d);
+            var key = formatDate(date);
+            var cands = [];
+            for (var i = 0; i < employeesList.length; i++) {
+                var s = getShiftForDate(employeesList[i], date);
+                if (s) cands.push({ emp: employeesList[i], shift: s });
+            }
+            if (cands.length === 0) {
+                for (var i = 0; i < employeesList.length; i++)
+                    cands.push({ emp: employeesList[i], shift: 'сутки' });
+            }
+            var chosen = cands[0];
+            for (var k = 1; k < cands.length; k++)
+                if (counts[cands[k].emp.id] < counts[chosen.emp.id]) chosen = cands[k];
+            counts[chosen.emp.id]++;
+            dutySchedule[key] = { duties: [{ empId: chosen.emp.id, shift: chosen.shift }], responsibleId: null };
+        }
+    }
+    saveData();
+    renderAll();
+    alert('График на ' + year + ' год сгенерирован!');
+}
+
+// === ТАБЛИЦА ГРАФИКА ===
+function renderSchedule() {
+    var month = parseInt(document.getElementById('scheduleMonth').value, 10);
+    var year = parseInt(document.getElementById('scheduleYear').value, 10);
+    var body = document.getElementById('scheduleBody');
+    if (isNaN(month) || isNaN(year)) { body.innerHTML = ''; return; }
+    var days = new Date(year, month + 1, 0).getDate();
+    var dn = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    var html = '';
+    for (var d = 1; d <= days; d++) {
+        var date = new Date(year, month, d);
+        var dk = formatDate(date);
+        var entry = getDayEntry(dk);
+        var dh = '';
+        if (entry.duties.length === 0) dh = '<span class="duty-empty">—</span>';
+        else {
+            for (var i = 0; i < entry.duties.length; i++) {
+                var s = entry.duties[i];
+                var emp = findEmp(s.empId);
+                if (!emp) continue;
+                var meta = [];
+                if (emp.rank) meta.push(emp.rank);
+                if (emp.department) meta.push(emp.department);
+                dh += '<div class="duty-name">' + shiftIcon(s.shift) + ' ' + esc(emp.name) + '</div>';
+                if (meta.length) dh += '<div class="duty-meta">' + esc(meta.join(' · ')) + '</div>';
+            }
+            if (!dh) dh = '<span class="duty-empty">—</span>';
+        }
+        var rEmp = entry.responsibleId != null ? findEmp(entry.responsibleId) : null;
+        var rh = rEmp ? '👑 ' + esc(rEmp.name) : '—';
+        var rc = rEmp ? 'resp-cell' : 'resp-cell empty';
+        html += '<tr onclick="openDutyModal(\'' + dk + '\')">' +
+            '<td class="date-cell">' + pad(d) + '.' + pad(month + 1) + '<small>' + dn[date.getDay()] + '</small></td>' +
+            '<td>' + dh + '</td>' +
+            '<td class="' + rc + '">' + rh + '</td>' +
+            '</tr>';
+    }
+    body.innerHTML = html;
+}
+
+// === КАЛЕНДАРЬ ===
+function renderCalendar() {
+    var month = parseInt(document.getElementById('calendarMonth').value, 10);
+    var year = parseInt(document.getElementById('calendarYear').value, 10);
+    var grid = document.getElementById('calendarGrid');
+    if (isNaN(month) || isNaN(year)) { grid.innerHTML = ''; return; }
+    var firstDay = new Date(year, month, 1).getDay();
+    var offset = (firstDay + 6) % 7;
+    var days = new Date(year, month + 1, 0).getDate();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var dn = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    var html = '';
+    for (var i = 0; i < 7; i++) html += '<div class="calendar-header">' + dn[i] + '</div>';
+    for (var i = 0; i < offset; i++) html += '<div></div>';
+    for (var d = 1; d <= days; d++) {
+        var date = new Date(year, month, d);
+        var dow = date.getDay();
+        var isW = (dow === 0 || dow === 6);
+        var isT = date.getTime() === today.getTime();
+        var cls = 'calendar-day' + (isW ? ' weekend' : '') + (isT ? ' today' : '');
+        var dk = formatDate(date);
+        var entry = getDayEntry(dk);
+        var dh = '';
+        for (var j = 0; j < entry.duties.length; j++) {
+            var s = entry.duties[j];
+            var emp = findEmp(s.empId);
+            if (!emp) continue;
+            var cls2 = 'duty';
+            if (s.shift === 'ночь') cls2 += ' night';
+            else if (s.shift === 'день') cls2 += ' day';
+            dh += '<div class="' + cls2 + '" title="' + esc(emp.name) + ' (' + s.shift + ')">' +
+                shiftIcon(s.shift) + ' ' + esc(surname(emp.name)) + '</div>';
+        }
+        if (entry.responsibleId != null) {
+            var rEmp = findEmp(entry.responsibleId);
+            if (rEmp) dh += '<div class="duty responsible" title="' + esc(rEmp.name) + '">' +
+                '👑 ' + esc(surname(rEmp.name)) + '</div>';
+        }
+        html += '<div class="' + cls + '" onclick="openDutyModal(\'' + dk + '\')">' +
+            '<div class="date">' + d + '</div>' + dh + '</div>';
+    }
+    grid.innerHTML = html;
+}
+
+// === МОДАЛКА ДЕЖУРСТВА ===
+function fillSelect(el, currentId) {
+    el.innerHTML = '<option value="">— не назначен —</option>';
+    if (employeesList.length === 0) {
+        var o = document.createElement('option');
+        o.disabled = true;
+        o.textContent = '(сначала добавьте сотрудников)';
+        el.appendChild(o);
+        return;
+    }
+    for (var i = 0; i < employeesList.length; i++) {
+        var e = employeesList[i];
+        var opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = e.name + ' (' + e.rank + ')';
+        el.appendChild(opt);
+    }
+    if (currentId != null) el.value = String(currentId);
+}
+
+function openDutyModal(dk) {
+    currentDutyDate = dk;
+    var date = parseKey(dk);
+    document.getElementById('dutyDateLabel').textContent =
+        pad(date.getDate()) + '.' + pad(date.getMonth() + 1) + '.' + date.getFullYear();
+    var entry = getDayEntry(dk);
+    var defShifts = ['сутки', 'день', 'ночь', 'день'];
+    for (var i = 1; i <= 4; i++) {
+        var slot = entry.duties[i - 1];
+        fillSelect(document.getElementById('dutyEmployee' + i), slot ? slot.empId : null);
+        document.getElementById('dutyShift' + i).value = slot ? slot.shift : defShifts[i - 1];
+    }
+    fillSelect(document.getElementById('dutyResponsible'), entry.responsibleId);
+    document.getElementById('dutyModal').classList.add('active');
+}
+
+function saveDuty() {
+    if (!currentDutyDate) return;
+    var ids = [], shifts = [];
+    for (var i = 1; i <= 4; i++) {
+        ids.push(document.getElementById('dutyEmployee' + i).value);
+        shifts.push(document.getElementById('dutyShift' + i).value);
+    }
+    var er = document.getElementById('dutyResponsible').value;
+
+    var lastFilled = -1;
+    for (var i = 0; i < 4; i++) if (ids[i]) lastFilled = i;
+    for (var i = 0; i <= lastFilled; i++)
+        if (!ids[i]) { alert('Заполняйте дежурных по порядку: №1 → №2 → №3 → №4'); return; }
+
+    var seen = {};
+    for (var i = 0; i < 4; i++) {
+        if (!ids[i]) continue;
+        if (seen[ids[i]]) { alert('Сотрудник не может быть дежурным дважды'); return; }
+        seen[ids[i]] = true;
+    }
+    if (er && seen[er]) { alert('Ответственный не может совпадать с дежурными'); return; }
+
+    var duties = [];
+    for (var i = 0; i < 4; i++)
+        if (ids[i]) duties.push({ empId: parseInt(ids[i], 10), shift: shifts[i] });
+    var respId = er ? parseInt(er, 10) : null;
+
+    if (duties.length === 0 && respId === null) delete dutySchedule[currentDutyDate];
+    else dutySchedule[currentDutyDate] = { duties: duties, responsibleId: respId };
+
+    saveData();
+    renderSchedule(); renderCalendar(); renderStats();
+    closeModal('dutyModal');
+}
+
+function clearDuty() {
+    if (!currentDutyDate) return;
+    delete dutySchedule[currentDutyDate];
+    saveData();
+    renderSchedule(); renderCalendar(); renderStats();
+    closeModal('dutyModal');
+}
+
+// === СТАТИСТИКА ===
+function renderStats() {
+    var grid = document.getElementById('statsGrid');
+    var body = document.getElementById('statsBody');
+    var counts = {};
+    for (var i = 0; i < employeesList.length; i++)
+        counts[employeesList[i].id] = { 'сутки': 0, 'день': 0, 'ночь': 0, 'resp': 0 };
+
+    var td = 0, tDate = 0, tDay = 0, tNight = 0, tResp = 0;
+    for (var k in dutySchedule) {
+        if (!dutySchedule.hasOwnProperty(k)) continue;
+        var entry = getDayEntry(k);
+        for (var i = 0; i < entry.duties.length; i++) {
+            var s = entry.duties[i];
+            if (!findEmp(s.empId)) continue;
+            if (!counts[s.empId]) counts[s.empId] = { 'сутки': 0, 'день': 0, 'ночь': 0, 'resp': 0 };
+            if (counts[s.empId][s.shift] == null) counts[s.empId][s.shift] = 0;
+            counts[s.empId][s.shift]++;
+            td++;
+            if (s.shift === 'сутки') tDate++;
+            else if (s.shift === 'день') tDay++;
+            else if (s.shift === 'ночь') tNight++;
+        }
+        if (entry.responsibleId != null && findEmp(entry.responsibleId)) {
+            if (!counts[entry.responsibleId]) counts[entry.responsibleId] = { 'сутки': 0, 'день': 0, 'ночь': 0, 'resp': 0 };
+            counts[entry.responsibleId].resp = (counts[entry.responsibleId].resp || 0) + 1;
+            tResp++;
+        }
+    }
+
+    grid.innerHTML =
+        '<div class="stat-card"><h3>' + employeesList.length + '</h3><p>Сотруд.</p></div>' +
+        '<div class="stat-card"><h3>' + td + '</h3><p>Всего</p></div>' +
+        '<div class="stat-card"><h3>' + tDate + '</h3><p>☀️ Суток</p></div>' +
+        '<div class="stat-card orange"><h3>' + tDay + '</h3><p>🌤️ Дней</p></div>' +
+        '<div class="stat-card"><h3>' + tNight + '</h3><p>🌙 Ночей</p></div>' +
+        '<div class="stat-card gold"><h3>' + tResp + '</h3><p>👑 Отв.</p></div>';
+
+    if (employeesList.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;">Нет данных</td></tr>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < employeesList.length; i++) {
+        var e = employeesList[i];
+        var c = counts[e.id] || { 'сутки': 0, 'день': 0, 'ночь': 0, 'resp': 0 };
+        var cD = c['сутки'] || 0, cM = c['день'] || 0, cN = c['ночь'] || 0;
+        html += '<tr>' +
+            '<td>' + esc(e.name) + '</td>' +
+            '<td>' + esc(e.rank) + '</td>' +
+            '<td>' + cD + '</td><td>' + cM + '</td><td>' + cN + '</td>' +
+            '<td>' + (cD + cM + cN) + '</td>' +
+            '<td style="background:#fffbe6;font-weight:600;color:#7a5c00;">' + (c.resp || 0) + '</td>' +
+            '</tr>';
+    }
+    body.innerHTML = html;
+}
+
+// === ЭКСПОРТ ===
+function exportData() {
+    var data = { employees: employeesList, schedule: dutySchedule };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'grafik_' + Date.now() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+// === ИМПОРТ ===
+document.getElementById('importFile').addEventListener('change', function (e) {
+    var file = e.target.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+        try {
+            var data = JSON.parse(ev.target.result);
+            if (data && Array.isArray(data.employees) && data.schedule) {
+                employeesList = data.employees;
+                dutySchedule = data.schedule;
+                for (var i = 0; i < employeesList.length; i++)
+                    if (employeesList[i].workSchedule === 'СНВ') employeesList[i].workSchedule = '2/1';
+                saveData();
+                renderAll();
+                alert('Импортировано!');
+            } else alert('Неверный формат файла!');
+        } catch (err) { alert('Ошибка: ' + err.message); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+});
+
+// === ИНИЦИАЛИЗАЦИЯ ===
+function renderAll() {
+    try { renderEmployees(); } catch (e) { console.error('renderEmployees', e); }
+    try { renderSchedule(); } catch (e) { console.error('renderSchedule', e); }
+    try { renderCalendar(); } catch (e) { console.error('renderCalendar', e); }
+    try { renderStats(); } catch (e) { console.error('renderStats', e); }
+}
+
+(function init() {
+    var now = new Date();
+    document.getElementById('scheduleMonth').value = now.getMonth();
+    document.getElementById('scheduleYear').value = now.getFullYear();
+    document.getElementById('calendarMonth').value = now.getMonth();
+    document.getElementById('calendarYear').value = now.getFullYear();
+    renderAll();
+})();
+</script>
+</body>
+</html>
